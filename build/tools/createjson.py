@@ -61,17 +61,22 @@ def main():
     args = p.parse_args()
 
     system = props(os.path.join(args.product_out, 'system', 'build.prop'))
+    product = props(os.path.join(args.product_out, 'product', 'etc', 'build.prop'))
     filename = os.path.basename(args.zip)
 
     out = os.path.join(args.product_out, f'{args.device}.json')
     official = os.path.join(args.ota_dir, 'device', f'{args.device}.json')
 
-    # The device fields (oem, links, trees) come from the published json in the OTA repo.
+    # The device fields (oem, links, trees) come from the published json in the OTA repo,
+    # or fall back to an existing <PRODUCT_OUT>/<device>.json if present.
     device_fields = {}
     published = read_response(official)
     if published:
         device_fields = published[0]
-
+    else:
+        existing = read_response(out)
+        if existing:
+            device_fields = existing[0]
     def field(key):
         return device_fields.get(key, '')
 
@@ -87,7 +92,7 @@ def main():
         'md5': md5,
         'sha256': sha256,
         'size': os.path.getsize(args.zip),
-        'version': '',
+        'version': product.get('ro.lineage.build.version', system.get('ro.lineage.build.version', '')),
         'buildtype': args.buildtype,
         'buildvariant': args.variant,
         'os_sdk_level': int(system.get('ro.build.version.sdk', '0') or 0),
@@ -111,7 +116,7 @@ def main():
     if not args.url:
         print('createjson: RR_OTA_DOWNLOAD_URL is unset, the json has no download link',
               file=sys.stderr)
-    if not published:
+    if not published and not device_fields:
         print(f'createjson: no {official}, so the device fields are empty. See '
               'https://github.com/ResurrectedRemixOS/OTA for official support.', file=sys.stderr)
     print(f'createjson: wrote {out}', file=sys.stderr)

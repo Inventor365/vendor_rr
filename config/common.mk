@@ -344,7 +344,7 @@ include $(RR_OWN_KEYS)
 endif
 endif
 
-# Official builds only: the Updater, Report a bug and Stitch
+# Official builds only: Report a bug and Stitch; Updater whenever the app is present
 ifeq ($(LINEAGE_BUILDTYPE),OFFICIAL)
 PRODUCT_PACKAGES += \
     RRBugReport \
@@ -354,6 +354,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.error.receiver.default=com.resurrection.bugreport \
     ro.error.receiver.system.apps=com.resurrection.bugreport
+
+PRODUCT_COPY_FILES += \
+    vendor/rr/prebuilt/common/etc/init/init.lineage-updater.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.lineage-updater.rc
+else ifneq ($(wildcard packages/apps/Updater/app/Android.bp),)
+PRODUCT_PACKAGES += \
+    Updater
 
 PRODUCT_COPY_FILES += \
     vendor/rr/prebuilt/common/etc/init/init.lineage-updater.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.lineage-updater.rc
